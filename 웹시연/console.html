@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>화이팅 — 과제·영상강의 관리 프로그램</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Noto Sans KR", sans-serif;
+         background: #f2f3f5; color: #1d1d1f; display: flex; justify-content: center; }
+  .app { width: min(760px, 100%); padding: 24px 16px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  #screen { background: #16181d; color: #e8e8e8; border-radius: 10px; padding: 16px;
+            height: 60vh; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
+            font: 14px/1.55 "D2Coding", Menlo, monospace; }
+  #screen .typed { color: #7cc4ff; }
+  .bar { display: flex; gap: 8px; margin-top: 12px; }
+  #input { flex: 1; font-size: 16px; padding: 10px 12px; border: 1px solid #c8c8cc; border-radius: 8px; }
+  button { font-size: 15px; padding: 10px 16px; border: 0; border-radius: 8px; cursor: pointer; }
+  #send { background: #2f6fed; color: #fff; }
+  #escape { background: #e5484d; color: #fff; }
+  #restart { background: #3a3a3c; color: #fff; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>대학생 과제·영상강의 관리 프로그램 <small>(팀 화이팅)</small></h1>
+  <div id="screen"></div>
+  <form class="bar" id="form">
+    <input id="input" autocomplete="off" placeholder="입력 후 Enter">
+    <button id="send" type="submit">입력</button>
+    <button id="escape" type="button" hidden>취소</button>
+    <button id="restart" type="button" hidden>다시 시작</button>
+  </form>
+</div>
+
+<script>
+const screen = document.getElementById("screen");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const escapeBtn = document.getElementById("escape");
+const restartBtn = document.getElementById("restart");
+
+let pending = "";   // 마지막 입력 이후 프로그램이 출력한 내용 (지금 무엇을 묻는지 판단용)
+
+/* ---- 화면 출력: \r(같은 줄 덮어쓰기)도 처리 → 잠금 카운트다운이 한 줄에서 바뀜 ---- */
+function lastLine() {
+  let node = screen.lastChild;
+  if (!node || node.nodeType !== Node.TEXT_NODE) {
+    node = document.createTextNode("");
+    screen.appendChild(node);
+  }
+  return node;
+}
+function print(text) {
+  for (const part of text.split(/(\r)/)) {
+    if (part === "\r") {                       // 현재 줄을 지우고 맨 앞으로
+      const node = lastLine();
+      const i = node.data.lastIndexOf("\n");
+      node.data = node.data.slice(0, i + 1);
+    } else if (part) {
+      lastLine().data += part;
+    }
+  }
+  screen.scrollTop = screen.scrollHeight;
+}
+function echo(text) {                          // 사용자가 직접 입력한 값만 화면에 표시
+  const span = document.createElement("span");
+  span.className = "typed";
+  span.textContent = text + "\n";
+  screen.appendChild(span);
+  screen.scrollTop = screen.scrollHeight;
+}
+
+/* ---- 지금 화면에서 0이 '탈출'인지 확인해서 버튼 이름을 정함 ---- */
+function updateButtons() {
+  let label = null;
+  if (/0\s*:\s*취소/.test(pending)) label = "취소";
+  else if (/0\.\s*로그아웃/.test(pending)) label = "로그아웃";
+  else if (/0\.\s*종료/.test(pending)) label = "종료";
+  escapeBtn.hidden = !label;
+  if (label) escapeBtn.textContent = label;
+
+  const line = pending.slice(pending.lastIndexOf("\n") + 1);
+  input.type = line.includes("비밀번호") ? "password" : "text";
+  input.disabled = /남은 시간/.test(line);     // 잠금 중에는 입력 막기
+}
+
+async function post(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify(body || {}) });
+  return res.ok;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = input.value;
+  input.value = "";
+  echo(input.type === "password" ? "*".repeat(text.length) : text);
+  pending = ""; updateButtons();
+  await post("/input", { text });
+  input.focus();
+});
+
+escapeBtn.addEventListener("click", async () => {
+  print("\n");                                 // 0은 보여주지 않고 줄만 바꿈
+  pending = ""; updateButtons();
+  await post("/cancel");
+  input.focus();
+});
+
+restartBtn.addEventListener("click", () => post("/restart"));
+
+/* ---- 서버에서 프로그램 출력 받기 ---- */
+const events = new EventSource("/stream");
+events.onmessage = (msg) => {
+  const ev = JSON.parse(msg.data);
+  if (ev.type === "history") {
+    screen.textContent = ""; pending = "";
+    print(ev.text); pending = ev.text.slice(-500);
+    restartBtn.hidden = ev.running;
+  } else if (ev.type === "start") {
+    screen.textContent = ""; pending = ""; restartBtn.hidden = true;
+  } else if (ev.type === "output") {
+    print(ev.text); pending += ev.text;
+  } else if (ev.type === "exit") {
+    print("\n[프로그램이 종료되었습니다]\n");
+    pending = ""; restartBtn.hidden = false;
+  }
+  updateButtons();
+};
+input.focus();
+</script>
+</body>
+</html>

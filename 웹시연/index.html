@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>과제·영상강의 관리 — 팀 화이팅</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F4F5F7; font-family: 'IBM Plex Sans KR', system-ui, sans-serif; color: #14213D; }
+  a { color: #2F5BEA; } a:hover { color: #1E3FB0; }
+  .mono { font-family: 'JetBrains Mono', Menlo, monospace; }
+  .fld { width: 100%; height: 48px; padding: 0 14px; border: 1px solid #CDD2DC; border-radius: 10px; background: #FFF; font: inherit; font-size: 15px; color: #14213D; outline: none; }
+  .fld:focus { border-color: #2F5BEA; box-shadow: 0 0 0 3px rgba(47,91,234,.18); }
+  .fld:disabled { background: #EEF0F4; color: #5B6475; }
+  .btn { height: 50px; border: 0; border-radius: 10px; background: #2F5BEA; color: #FFF; font: inherit; font-weight: 600; font-size: 16px; cursor: pointer; }
+  .btn:hover { background: #2449C7; }
+  .btn:disabled { background: #9AA3B5; cursor: not-allowed; }
+  .ghost { border: 1px solid #CDD2DC; border-radius: 10px; background: #FFF; color: #14213D; font: inherit; cursor: pointer; }
+  .ghost:hover { background: #EEF0F4; }
+  .ghost:disabled { opacity: .5; cursor: not-allowed; }
+  .btn:focus-visible, .ghost:focus-visible, .tab:focus-visible, .pill:focus-visible { outline: 3px solid rgba(47,91,234,.45); outline-offset: 2px; }
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px; padding: 4px; background: #E6E9EF; border-radius: 12px; }
+  .tab { height: 44px; border: 0; border-radius: 9px; background: transparent; color: #5B6475; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+  .tab.on { background: #FFF; color: #14213D; font-weight: 600; box-shadow: 0 1px 3px rgba(20,33,61,.12); }
+  .card { background: #FFF; border: 1px solid #E1E5EC; border-radius: 16px; }
+  .lbl { font-size: 14px; font-weight: 600; }
+  .col { display: flex; flex-direction: column; }
+  .err { margin: 0; font-size: 14px; color: #B4370A; font-weight: 500; }
+  .hint { margin: 0; font-size: 13px; color: #5B6475; }
+  .notice { padding: 12px 14px; border-radius: 10px; background: #E8EEFF; color: #1E3FB0; font-size: 14px; font-weight: 500; }
+  [hidden] { display: none !important; }
+  .busy { cursor: progress; }
+  .busy button, .busy input { pointer-events: none; }
+
+  /* 시작 화면 */
+  #auth { min-height: 100vh; display: flex; flex-wrap: wrap; }
+  .hero { flex: 1 1 440px; background: #14213D; color: #FFF; padding: 56px 56px 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: 420px; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-mark { width: 40px; height: 40px; border-radius: 10px; background: #2F5BEA; display: flex; align-items: center; justify-content: center; }
+  .hero h1 { margin: 0; font-size: 44px; line-height: 1.2; font-weight: 700; letter-spacing: -.03em; }
+  .hero p { margin: 0; font-size: 16px; line-height: 1.7; color: #C9D1E3; }
+  .sample { display: flex; gap: 12px; align-items: center; font-size: 13px; color: #C9D1E3; }
+  .sample b { min-width: 64px; text-align: center; padding: 4px 8px; border-radius: 6px; font-weight: 400; }
+  .auth-main { flex: 1 1 520px; padding: 48px 32px; display: flex; align-items: center; justify-content: center; }
+  .auth-box { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 16px; }
+  form.card { padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+  .dots span { width: 10px; height: 10px; border-radius: 5px; background: #D5DAE3; display: inline-block; margin-right: 6px; }
+  .dots span.on { background: #D9480F; }
+  .lock { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: #FFF1E8; color: #8A2C07; font-size: 14px; font-weight: 500; }
+  .subrow { display: flex; gap: 8px; align-items: center; }
+  .subrow .fld { height: 44px; min-width: 0; }
+  .icon-btn { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: #5B6475; }
+
+  /* 메인 화면 */
+  header.top { background: #14213D; color: #FFF; padding: 0 32px; min-height: 68px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+  .nav-btn { padding: 10px 14px; border: 0; border-radius: 8px; background: transparent; color: #C9D1E3; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .nav-btn:hover { background: #22304F; }
+  .nav-btn.on { background: #2F5BEA; color: #FFF; font-weight: 600; }
+  .nav-btn:focus-visible { outline: 3px solid rgba(255,255,255,.5); outline-offset: 2px; }
+  .row.done { background: #F7F8FA; }
+  .row.done .t { text-decoration: line-through; color: #5B6475; }
+  .tag { flex: none; font-size: 12px; padding: 3px 8px; border-radius: 6px; background: #E8EEFF; color: #1E3FB0; font-weight: 600; }
+  .nav-link { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: #2F5BEA; cursor: pointer; }
+  .nav-link:hover { color: #1E3FB0; text-decoration: underline; }
+  .mini { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: #F7F8FA; }
+  .mini .badge { min-width: 60px; padding: 4px 8px; font-size: 12px; }
+  .mini .t { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rate-edit { width: 80px; height: 36px; font-size: 14px; padding: 0 10px; }
+  .who { display: flex; align-items: center; gap: 14px; }
+  .logout { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #3A4A6E; background: transparent; color: #FFF; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 40px 32px 64px; display: flex; flex-direction: column; gap: 28px; }
+  .stat { padding: 10px 16px; border-radius: 12px; background: #FFF; border: 1px solid #E1E5EC; display: flex; gap: 10px; align-items: baseline; }
+  .stat span:first-child { font-size: 13px; color: #5B6475; }
+  .stat span:last-child { font-size: 20px; font-weight: 600; }
+  .stat.warn { background: #FFF1E8; border-color: #F6D2BC; color: #8A2C07; }
+  .stat.warn span:first-child { color: #8A2C07; }
+  .pill { display: inline-flex; gap: 6px; align-items: baseline; padding: 10px 14px; border: 1px solid #CDD2DC; border-radius: 999px; background: #FFF; color: #14213D; font: inherit; font-size: 14px; cursor: pointer; }
+  .pill.on { background: #14213D; border-color: #14213D; color: #FFF; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 16px; border: 1px solid #E1E5EC; border-radius: 12px; }
+  .row .t { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .s { font-size: 13px; color: #5B6475; }
+  .badge { flex: none; min-width: 68px; text-align: center; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; background: #EEF0F4; color: #14213D; }
+  .badge.over { background: #FFF1E8; color: #8A2C07; }
+  .badge.today { background: #2F5BEA; color: #FFF; }
+  .badge.soon { background: #FFF7D6; color: #6B4E00; }
+  .bar { flex: 1 1 auto; height: 6px; border-radius: 3px; background: #E6E9EF; overflow: hidden; }
+  .bar div { height: 100%; border-radius: 3px; background: #2F5BEA; }
+  .rate-btn { border: 0; background: none; padding: 2px 4px; border-radius: 6px; font-size: 13px; font-weight: 600; min-width: 44px; text-align: right; cursor: pointer; color: #14213D; }
+  .rate-btn:hover { background: #EEF0F4; }
+  .empty { margin: 0; padding: 20px; border-radius: 12px; background: #F4F5F7; font-size: 14px; color: #5B6475; text-align: center; }
+  h3.sec { margin: 0; font-size: 13px; font-weight: 600; color: #5B6475; letter-spacing: .04em; }
+  input[type=range] { accent-color: #2F5BEA; }
+  #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: calc(100% - 48px); padding: 14px 20px; border-radius: 12px; background: #14213D; color: #FFF; font-size: 14px; box-shadow: 0 10px 30px rgba(20,33,61,.25); z-index: 20; }
+
+  /* C 출력 보기 */
+  #consoleBtn { position: fixed; right: 20px; bottom: 20px; z-index: 30; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #CDD2DC; background: #FFF; font: inherit; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(20,33,61,.12); }
+  #consoleBtn i { width: 8px; height: 8px; border-radius: 4px; background: #9AA3B5; }
+  #consoleBtn i.live { background: #22C55E; }
+  #console { position: fixed; right: 20px; bottom: 72px; width: min(520px, calc(100% - 40px)); height: 50vh; z-index: 30; background: #16181D; color: #E8E8E8; border-radius: 12px; padding: 14px 16px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; font-size: 12.5px; line-height: 1.5; box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+  #fatal { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 40; padding: 12px 16px; border-radius: 10px; background: #8A2C07; color: #FFF; font-size: 14px; display: flex; gap: 12px; align-items: center; }
+  #fatal button { border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- =========================== 시작 화면 (회원가입 / 로그인) =========================== -->
+<div id="auth">
+  <section class="hero">
+    <div class="logo">
+      <div class="logo-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div>
+      <span style="font-weight:600;font-size:17px">과제·영상강의 관리</span>
+    </div>
+    <div class="col" style="gap:20px;max-width:460px">
+      <h1>마감은 놓치지 않게,<br>영상강의는 끝까지.</h1>
+      <p>과목별 과제와 영상강의를 기록하면 마감 임박순으로 정렬하고 D-day를 계산해 줍니다. 완료하거나 시청률 100%가 된 항목은 목록에서 빠집니다.</p>
+    </div>
+    <div class="col mono" style="gap:10px">
+      <div class="sample"><b style="background:#3A2418;color:#FFB38A">D+3</b><span>[C프로그래밍] 코드 작성</span></div>
+      <div class="sample"><b style="background:#2F5BEA;color:#FFF">D-DAY</b><span>[C프로그래밍] 포인터 실습</span></div>
+      <div class="sample"><b style="background:#22304F;color:#E4E8F2">D-8</b><span>[선형대수학1] 문제풀이</span></div>
+    </div>
+  </section>
+
+  <main class="auth-main">
+    <div class="auth-box">
+
+      <div id="exited" class="card col" style="padding:40px 32px;gap:16px;align-items:flex-start" hidden>
+        <h2 style="margin:0;font-size:24px;font-weight:700">프로그램을 종료합니다.</h2>
+        <p class="hint" style="font-size:15px;line-height:1.6">입력한 데이터는 프로그램이 다시 시작되면 사라집니다.</p>
+        <button type="button" class="btn" id="restartBtn" style="padding:0 20px">처음 화면으로</button>
+      </div>
+
+      <div id="authForms" class="col" style="gap:16px">
+        <div>
+          <h2 style="margin:0 0 6px;font-size:28px;font-weight:700;letter-spacing:-.02em">시작하기</h2>
+          <p class="hint" style="font-size:15px">처음이라면 회원가입, 이미 계정이 있다면 로그인하세요.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="시작 메뉴">
+          <button type="button" role="tab" class="tab" id="tabSignup">1. 회원가입</button>
+          <button type="button" role="tab" class="tab on" id="tabLogin">2. 로그인</button>
+        </div>
+        <div id="notice" class="notice" role="status" hidden></div>
+
+        <!-- 로그인 -->
+        <form id="loginForm" class="card" autocomplete="off">
+          <div class="col" style="gap:6px"><label class="lbl" for="lid">학번</label>
+            <input id="lid" class="fld" inputmode="numeric" maxlength="9" placeholder="9자리 숫자"></div>
+          <div class="col" style="gap:6px"><label class="lbl" for="lpw">비밀번호</label>
+            <input id="lpw" class="fld" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div class="dots" id="dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="hint">5회 실패 시 30초 잠금</span>
+          </div>
+          <p class="err" id="loginErr" role="alert" hidden></p>
+          <div class="lock" id="lockBox" role="status" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <span>로그인이 잠겼습니다 · <span class="mono" style="font-weight:600" id="lockLeft">30초</span> 후 다시 시도</span>
+          </div>
+          <button type="submit" class="btn" id="loginBtn">로그인</button>
+        </form>
+
+        <!-- 회원가입 -->
+        <form id="signupForm" class="card" autocomplete="off" hidden>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <div class="col" style="gap:6px"><label class="lbl" for="sid">학번</label>
+              <input id="sid" class="fld" inputmode="numeric" maxlength="9" placeholder="9자리 숫자"></div>
+            <div class="col" style="gap:6px"><label class="lbl" for="sname">이름</label>
+              <input id="sname" class="fld" placeholder="홍길동" maxlength="20"></div>
+          </div>
+          <div class="col" style="gap:6px"><label class="lbl" for="spw">비밀번호</label>
+            <input id="spw" class="fld" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리"></div>
+          <div class="col" style="gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <span class="lbl">듣는 과목</span><span class="mono hint" id="subCount">0 / 10</span>
+            </div>
+            <div class="col" style="gap:10px" id="subRows"></div>
+            <button type="button" class="ghost" id="addSub" style="height:44px;border-style:dashed;border-color:#9AA3B5;font-size:14px;font-weight:500">＋ 과목 추가</button>
+          </div>
+          <p class="err" id="signErr" role="alert" hidden></p>
+          <div style="display:flex;gap:10px">
+            <button type="button" class="ghost" id="cancelSignup" style="flex:1 1 0;height:50px;font-size:15px">취소</button>
+            <button type="submit" class="btn" style="flex:2 1 0">가입 완료</button>
+          </div>
+        </form>
+
+        <button type="button" class="ghost" id="exitBtn" style="align-self:center;height:44px;padding:0 16px;border:0;background:transparent;color:#5B6475;font-size:14px;display:flex;align-items:center;gap:8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>
+          0. 종료
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- =========================== 메인 화면 (과제 기록 / 남은 과제) =========================== -->
+<div id="home" hidden>
+  <header class="top">
+    <div class="logo">
+      <div class="logo-mark" style="width:36px;height:36px;border-radius:9px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div>
+      <span style="font-weight:600;font-size:16px">과제·영상강의 관리</span>
+    </div>
+    <nav aria-label="메인 메뉴" style="display:flex;flex-wrap:wrap;gap:4px">
+      <button type="button" class="nav-btn on" data-view="record">기록하기</button>
+      <button type="button" class="nav-btn" data-view="list">남은 과제</button>
+      <button type="button" class="nav-btn" data-view="manage">완료 · 삭제</button>
+    </nav>
+    <div class="who">
+      <div class="col" style="align-items:flex-end;line-height:1.3">
+        <span style="font-size:14px;font-weight:600" id="whoName"></span>
+        <span class="mono" style="font-size:12px;color:#C9D1E3" id="whoId"></span>
+      </div>
+      <button type="button" class="logout" id="logoutBtn" aria-label="로그아웃" title="로그아웃">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+      <div>
+        <p class="hint" style="font-size:14px;margin-bottom:6px">오늘 · <span class="mono" id="today"></span></p>
+        <h1 style="margin:0;font-size:34px;font-weight:700;letter-spacing:-.02em" id="heading">과제 기록</h1>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="stat"><span>남은 과제</span><span class="mono" id="cntTask">0</span></div>
+        <div class="stat"><span>남은 영상</span><span class="mono" id="cntVideo">0</span></div>
+        <div class="stat warn"><span>마감 지남</span><span class="mono" id="cntOver">0</span></div>
+      </div>
+    </div>
+
+    <!-- 1·2. 기록하기 → addAssignment() / addVideo() -->
+    <div id="record" style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+    <section class="card col" style="flex:1 1 440px;min-width:0;padding:28px;gap:22px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <h2 style="margin:0;font-size:20px;font-weight:700">새로 기록하기</h2>
+        <div class="tabs" role="tablist" aria-label="기록 종류" style="border-radius:10px">
+          <button type="button" role="tab" class="tab on" id="modeTask" style="height:36px;padding:0 14px;font-size:14px">과제</button>
+          <button type="button" role="tab" class="tab" id="modeVideo" style="height:36px;padding:0 14px;font-size:14px">영상강의</button>
+        </div>
+      </div>
+      <form id="recForm" class="col" style="gap:20px" autocomplete="off" novalidate>
+        <fieldset style="border:0;margin:0;padding:0" class="col">
+          <legend class="lbl" style="padding:0;margin-bottom:10px">과목 선택</legend>
+          <div style="display:flex;flex-wrap:wrap;gap:8px" id="subjPills"></div>
+        </fieldset>
+        <div class="col" style="gap:6px"><label class="lbl" for="ttl" id="ttlLabel">과제명</label>
+          <input id="ttl" class="fld" maxlength="40" placeholder="예) 포인터 실습 코드 제출"></div>
+        <div class="col" style="gap:6px"><label class="lbl" for="due">마감일</label>
+          <input id="due" class="fld" type="date" min="2026-01-01" max="2030-12-31">
+          <span class="hint">2026 ~ 2030년 · 월별 마지막 날까지 선택 가능 · <span class="mono" style="font-weight:600;color:#14213D" id="formDday"></span></span>
+        </div>
+        <div class="col" style="gap:6px" id="rateBox" hidden>
+          <label class="lbl" for="rate">현재 시청률 (%)</label>
+          <input id="rate" class="fld" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="0 ~ 100">
+          <span class="hint">100을 입력하면 시청 완료로 보고 남은 과제 목록에서 빠집니다.</span>
+        </div>
+        <p class="err" id="formErr" role="alert" hidden></p>
+        <button type="submit" class="btn" style="height:52px" id="saveBtn">과제 저장</button>
+      </form>
+    </section>
+
+    <aside class="col" style="flex:1 1 360px;min-width:0;gap:24px">
+      <!-- 다가오는 마감: showTasks() 결과에서 가장 급한 3개 -->
+      <section class="card col" style="padding:24px;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <h2 style="margin:0;font-size:17px;font-weight:700">다가오는 마감</h2>
+          <button type="button" class="nav-link" data-goto="list">전체 보기 →</button>
+        </div>
+        <div class="col" style="gap:8px" id="upcoming"></div>
+      </section>
+
+    </aside>
+    </div>
+
+    <!-- 3. 남은 과제 → showTasks() -->
+    <section id="list" class="card col" style="padding:28px;gap:24px" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:20px;font-weight:700">남은 과제</h2>
+        <span class="hint">마감 임박순 · 완료·시청 100% 제외</span>
+      </div>
+      <div class="col" style="gap:10px"><h3 class="sec">과제</h3><div class="col" style="gap:10px" id="taskList"></div></div>
+      <div class="col" style="gap:10px"><h3 class="sec">영상강의</h3><div class="col" style="gap:10px" id="videoList"></div></div>
+    </section>
+
+    <!-- 4. 완료 · 삭제 → completeOrDelete() → completeTask() / manageVideo() -->
+    <section id="manage" class="card col" style="padding:28px;gap:24px" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:20px;font-weight:700">완료 · 삭제</h2>
+        <span class="hint">✓ 완료 처리 · 🗑 삭제 · 영상은 시청률 수정</span>
+      </div>
+      <div class="col" style="gap:10px"><h3 class="sec">완료된 항목</h3><div class="col" style="gap:10px" id="doneList"></div></div>
+      <div class="col" style="gap:10px"><h3 class="sec">과제 · 마감일순</h3><div class="col" style="gap:10px" id="mTaskList"></div></div>
+      <div class="col" style="gap:10px"><h3 class="sec">영상강의 · 마감일순</h3><div class="col" style="gap:10px" id="mVideoList"></div></div>
+    </section>
+  </div>
+</div>
+
+<div id="toast" role="status" hidden></div>
+<div id="fatal" role="alert" hidden><span id="fatalMsg"></span><button type="button" id="fatalRestart">다시 시작</button></div>
+<button type="button" id="consoleBtn" title="C 프로그램이 실제로 출력한 내용"><i id="liveDot"></i>C 프로그램 출력 보기</button>
+<div id="console" class="mono" hidden></div>
+
+<script>
+/* =====================================================================
+   1) C 프로그램 연결 (server.py)
+   - 프로그램 출력은 /stream 으로 실시간 수신
+   - 입력은 /input, 탈출용 0은 /cancel (화면 어디에도 0을 표시하지 않음)
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const C = {
+  buf: '', pos: 0, waiter: null, alive: false, onData: null,
+
+  feed(text) {
+    this.buf += text;
+    consoleWrite(text);
+    if (this.onData) this.onData(text);
+    this.check();
+  },
+  check() {
+    const w = this.waiter;
+    if (!w) return;
+    const rest = this.buf.slice(this.pos);
+    let best = null;
+    w.patterns.forEach((re, i) => {
+      const m = rest.match(re);
+      if (m && (best === null || m.index < best.m.index)) best = { i, m };
+    });
+    if (best) {
+      this.pos += best.m.index + best.m[0].length;
+      clearTimeout(w.timer);
+      this.waiter = null;
+      w.resolve(best);
+    }
+  },
+  /* 프로그램이 patterns 중 하나를 출력할 때까지 기다림 */
+  until(patterns, ms = 5000) {
+    if (!Array.isArray(patterns)) patterns = [patterns];
+    return new Promise((resolve, reject) => {
+      this.waiter = { patterns, resolve };
+      this.waiter.timer = setTimeout(() => {
+        this.waiter = null;
+        reject(new Error('timeout'));
+      }, ms);
+      this.check();
+    });
+  },
+  async post(path, body) {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    if (!r.ok) throw new Error('프로그램이 실행 중이 아닙니다.');
+  },
+  send(text) { return this.post('/input', { text: String(text) }); },
+  cancel() { return this.post('/cancel'); },            // 숨김 0
+  reset() { this.buf = ''; this.pos = 0; }
+};
+
+/* 자주 기다리는 화면 */
+const START = /0\. 종료\n선택: /;
+const MAIN = /0\. 로그아웃\n선택: /;
+
+/* 동작을 한 번에 하나씩만 실행 (C 프로그램은 순서대로 입력을 받기 때문) */
+let busy = false;
+async function run(fn) {
+  if (busy) return;
+  busy = true; document.body.classList.add('busy');
+  try { await fn(); }
+  catch (e) {
+    if (e.message === 'timeout') showFatal('C 프로그램이 응답하지 않습니다.');
+    else if (e.userMsg === undefined) showFatal(e.message);
+    else throw e;
+  }
+  finally { busy = false; document.body.classList.remove('busy'); }
+}
+class UserError extends Error { constructor(msg) { super(msg); this.userMsg = msg; } }
+
+/* =====================================================================
+   2) 화면 상태
+   ===================================================================== */
+const S = {
+  view: 'auth', tab: 'login',
+  pendingLoginId: null,      // C가 이 학번의 비밀번호를 기다리는 중
+  fails: 0, locked: false,
+  user: null,                // { id, name }
+  subjectsById: {},          // 회원가입 때 입력한 과목 (selectSubject 출력으로 갱신)
+  mode: 'task', subj: 0,
+  tasks: [], videos: [],
+  done: [],                  // 완료된 항목 (C의 완료 목록에는 날짜가 없어서, 완료 처리할 때 화면이 기억해 둠)
+  homeView: 'record'
+};
+
+function show(view) {
+  S.view = view;
+  $('auth').hidden = view !== 'auth' && view !== 'exited';
+  $('authForms').hidden = view !== 'auth';
+  $('exited').hidden = view !== 'exited';
+  $('home').hidden = view !== 'home';
+}
+function setTab(tab) {
+  S.tab = tab;
+  $('tabLogin').classList.toggle('on', tab === 'login');
+  $('tabSignup').classList.toggle('on', tab === 'signup');
+  $('tabLogin').setAttribute('aria-selected', tab === 'login');
+  $('tabSignup').setAttribute('aria-selected', tab === 'signup');
+  $('loginForm').hidden = tab !== 'login';
+  $('signupForm').hidden = tab !== 'signup';
+}
+function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
+function setErr(id, msg) { $(id).textContent = msg || ''; $(id).hidden = !msg; }
+let toastTimer;
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+}
+function showFatal(msg) { $('fatalMsg').textContent = msg; $('fatal').hidden = false; }
+function renderDots() {
+  [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < S.fails));
+}
+function setLocked(on, left) {
+  S.locked = on;
+  $('lockBox').hidden = !on;
+  if (left !== undefined) $('lockLeft').textContent = left + '초';
+  ['lid', 'lpw', 'loginBtn', 'tabSignup', 'exitBtn'].forEach((id) => { $(id).disabled = on; });
+}
+
+/* C가 로그인 비밀번호를 기다리는 중이면 숨김 0으로 빠져나와 시작 메뉴로 */
+async function ensureStartMenu() {
+  if (S.pendingLoginId) {
+    await C.cancel();
+    await C.until(/로그인을 취소했습니다\./);
+    await C.until(START);
+    S.pendingLoginId = null; S.fails = 0; renderDots();
+  }
+}
+
+/* =====================================================================
+   3) 회원가입 → C의 signUp()
+   ===================================================================== */
+let subRows = [{ s: '', p: '' }];
+function renderSubRows() {
+  $('subRows').innerHTML = subRows.map((r, i) => `
+    <div class="subrow">
+      <span class="mono hint" style="width:22px">${i + 1}</span>
+      <input class="fld" data-i="${i}" data-k="s" placeholder="과목명" value="${esc(r.s)}" style="flex:1.4 1 0" aria-label="${i + 1}번 과목명">
+      <input class="fld" data-i="${i}" data-k="p" placeholder="교수명" value="${esc(r.p)}" style="flex:1 1 0" aria-label="${i + 1}번 교수명">
+      <button type="button" class="ghost icon-btn" data-rm="${i}" aria-label="${i + 1}번 과목 삭제">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>`).join('');
+  $('subCount').textContent = subRows.filter((r) => r.s.trim()).length + ' / 10';
+  $('addSub').disabled = subRows.length >= 10;
+}
+$('subRows').addEventListener('input', (e) => {
+  const t = e.target; if (!t.dataset.k) return;
+  subRows[+t.dataset.i][t.dataset.k] = t.value;
+  $('subCount').textContent = subRows.filter((r) => r.s.trim()).length + ' / 10';
+});
+$('subRows').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  subRows.splice(+b.dataset.rm, 1);
+  if (!subRows.length) subRows = [{ s: '', p: '' }];
+  renderSubRows();
+});
+$('addSub').onclick = () => { if (subRows.length < 10) { subRows.push({ s: '', p: '' }); renderSubRows(); } };
+['sid', 'lid'].forEach((id) => $(id).addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9); }));
+['spw', 'lpw'].forEach((id) => $(id).addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); }));
+
+function resetSignup() {
+  $('sid').value = ''; $('sname').value = ''; $('spw').value = '';
+  subRows = [{ s: '', p: '' }]; renderSubRows(); setErr('signErr', '');
+}
+$('cancelSignup').onclick = () => { resetSignup(); setTab('login'); notice('회원가입을 취소했습니다.'); };
+
+$('signupForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  run(async () => {
+    setErr('signErr', ''); notice('');
+    const id = $('sid').value, name = $('sname').value.trim(), pw = $('spw').value;
+    const subs = subRows.filter((r) => r.s.trim()).map((r) => ({ s: r.s.trim(), p: r.p.trim() || '-' }));
+    // C의 scanf("%s")는 띄어쓰기에서 끊기므로 화면에서 먼저 막음
+    if (!name) return setErr('signErr', '이름을 입력하세요.');
+    if (/\s/.test(name)) return setErr('signErr', '이름에는 띄어쓰기를 쓸 수 없습니다.');
+    if (name === '0') return setErr('signErr', '이름으로 0은 쓸 수 없습니다.');
+    if (!subs.length) return setErr('signErr', '과목을 1개 이상 입력하세요.');
+    if (id === '0' || pw === '0') return setErr('signErr', '학번·비밀번호로 0은 쓸 수 없습니다.');
+
+    await ensureStartMenu();
+    // 오류가 나면 C에 숨김 0을 보내 회원가입을 취소하고 시작 메뉴로 돌아감
+    const abort = async (msg) => { await C.cancel(); await C.until(/회원가입을 취소했습니다\./); await C.until(START); setErr('signErr', msg); };
+
+    await C.send('1');
+    let r = await C.until([/학번\(9자리, 0: 취소\): /, /더 이상 가입할 수 없습니다\./]);
+    if (r.i === 1) { await C.until(START); return setErr('signErr', '더 이상 가입할 수 없습니다. (최대 20명)'); }
+
+    await C.send(id || 'x');
+    r = await C.until([/이름\(0: 취소\): /, /(학번은 9자리로 입력하세요\.|이미 가입된 학번입니다\.)\n/]);
+    if (r.i === 1) return abort(r.m[1]);
+
+    await C.send(name);
+    await C.until(/비밀번호\(숫자 4자리, 0: 취소\): /);
+    await C.send(pw || 'x');
+    r = await C.until([/듣는 과목의 개수\(1~\d+, 0: 취소\): /, /(비밀번호는 숫자 4자리로 입력하세요\.)\n/]);
+    if (r.i === 1) return abort(r.m[1]);
+
+    await C.send(subs.length);
+    for (const s of subs) {
+      await C.until(/\[\d+\] 과목명: /); await C.send(s.s);
+      await C.until(/\[\d+\] 교수명: /); await C.send(s.p);
+    }
+    r = await C.until(/(\S+)님, 회원가입이 완료되었습니다!/);
+    await C.until(START);
+    S.subjectsById[id] = subs.map((s) => ({ name: s.s, prof: s.p === '-' ? '' : s.p }));
+    resetSignup(); setTab('login'); $('lid').value = id; $('lpw').value = '';
+    notice(r.m[0]);
+    $('lpw').focus();
+  });
+});
+
+/* =====================================================================
+   4) 로그인 → C의 login() (5회 실패 시 lockDelay 30초)
+   ===================================================================== */
+$('loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  run(async () => {
+    if (S.locked) return;
+    setErr('loginErr', ''); notice('');
+    const id = $('lid').value, pw = $('lpw').value;
+    if (!id) return setErr('loginErr', '학번을 입력하세요.');
+    if (!pw) return setErr('loginErr', '비밀번호를 입력하세요.');
+    if (pw === '0') return setErr('loginErr', '비밀번호를 확인하세요.');
+
+    if (S.pendingLoginId && S.pendingLoginId !== id) await ensureStartMenu();
+    if (!S.pendingLoginId) {
+      await C.send('2');
+      await C.until(/학번: /);
+      await C.send(id);
+      const r = await C.until([/비밀번호\(0: 취소\): /, /가입되지 않은 학번입니다\./]);
+      if (r.i === 1) { await C.until(START); return setErr('loginErr', '가입되지 않은 학번입니다.'); }
+      S.pendingLoginId = id; S.fails = 0;
+    }
+
+    await C.send(pw);
+    const r = await C.until([/(\S+)님, 환영합니다!/, /비밀번호가 틀렸습니다\. \((\d+)\/(\d+)\)\n/]);
+    if (r.i === 0) {
+      await C.until(MAIN);
+      S.pendingLoginId = null; S.fails = 0; renderDots();
+      S.user = { id, name: r.m[1] };
+      $('lid').value = ''; $('lpw').value = '';
+      return enterHome();
+    }
+    S.fails = +r.m[1]; renderDots(); $('lpw').value = '';
+    setErr('loginErr', `비밀번호가 일치하지 않습니다 (${r.m[1]}/${r.m[2]})`);
+
+    if (S.fails >= +r.m[2]) {
+      // C가 lockDelay()로 30초 동안 멈춤 → 카운트다운을 C 출력에서 그대로 읽어 표시
+      await C.until(/잠깁니다\.\n/);
+      setLocked(true, 30);
+      C.onData = () => {
+        const all = C.buf.slice(C.pos).match(/남은 시간:\s*(\d+)초/g);
+        if (all) setLocked(true, all[all.length - 1].match(/\d+/)[0]);
+      };
+      try { await C.until(/잠금이 해제되었습니다\.\s*\n비밀번호\(0: 취소\): /, 45000); }
+      finally { C.onData = null; }
+      setLocked(false); S.fails = 0; renderDots();
+      setErr('loginErr', '잠금이 해제되었습니다. 다시 입력하세요.');
+    } else {
+      await C.until(/비밀번호\(0: 취소\): /);
+    }
+    $('lpw').focus();
+  });
+});
+
+$('tabLogin').onclick = () => { setTab('login'); setErr('signErr', ''); notice(''); };
+$('tabSignup').onclick = () => run(async () => { await ensureStartMenu(); setTab('signup'); setErr('loginErr', ''); notice(''); });
+
+/* 0. 종료 → C의 main()이 끝남 */
+$('exitBtn').onclick = () => run(async () => {
+  await ensureStartMenu();
+  await C.cancel();
+  await C.until(/프로그램을 종료합니다\./);
+  show('exited');
+});
+$('restartBtn').onclick = () => run(restartProgram);
+$('fatalRestart').onclick = () => { $('fatal').hidden = true; busy = false; run(restartProgram); };
+
+async function restartProgram() {
+  S.pendingLoginId = null; S.fails = 0; S.user = null; S.subjectsById = {};
+  renderDots(); setLocked(false); notice('');
+  C.reset();
+  await C.post('/restart');
+  await C.until(START);
+  setTab('login'); show('auth');
+}
+
+/* =====================================================================
+   5) 메인 화면 → C의 mainMenu()
+   ===================================================================== */
+function enterHome() {
+  $('whoName').textContent = S.user.name;
+  $('whoId').textContent = S.user.id;
+  const d = new Date(), wk = '일월화수목금토'[d.getDay()];
+  $('today').textContent = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} (${wk})`;
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+  $('due').value = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  S.subj = 0; S.done = []; setMode('task'); renderPills(); updateFormDday();
+  setHomeView('record');
+  show('home');
+  return refresh();
+}
+
+/* 위쪽 메뉴: 기록하기(1·2) / 남은 과제(3) / 완료·삭제(4) */
+function setHomeView(v) {
+  S.homeView = v;
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+  $('record').hidden = v !== 'record';
+  $('list').hidden = v !== 'list';
+  $('manage').hidden = v !== 'manage';
+  $('heading').textContent = v === 'list' ? '남은 과제' : v === 'manage' ? '완료 · 삭제' : (S.mode === 'task' ? '과제 기록' : '영상강의 기록');
+}
+document.querySelectorAll('.nav-btn').forEach((b) => {
+  b.onclick = () => {
+    setHomeView(b.dataset.view);
+    if (b.dataset.view !== 'record') run(refresh);     // 메뉴 3. 과제 확인으로 최신 목록 받기
+  };
+});
+
+/* 3. 과제 확인 → showTasks() 출력을 읽어서 목록으로 */
+async function refresh() {
+  await C.send('3');
+  const r = await C.until(/\[과제\]\n([\s\S]*?)\[영상\]\n([\s\S]*?)\n===== 메인 메뉴/);
+  await C.until(MAIN);
+  const parse = (block) => block.split('\n').map((l) =>
+    l.match(/^\s*(\d+)\. \[(.*?)\] (.*) \((\d{4}-\d{2}-\d{2})\) (D-DAY|D[-+]\d+)(?: 시청률 (\d+)%)?\s*$/)
+  ).filter(Boolean).map((m) => ({ n: +m[1], subject: m[2], title: m[3], date: m[4], dday: m[5], rate: m[6] === undefined ? null : +m[6] }));
+  S.tasks = parse(r.m[1]);
+  S.videos = parse(r.m[2]);
+  renderLists();
+}
+
+function badgeClass(dday) {
+  if (dday === 'D-DAY') return 'badge today';
+  if (dday.startsWith('D+')) return 'badge over';
+  return +dday.slice(2) <= 3 ? 'badge soon' : 'badge';
+}
+const ICON_DONE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+const ICON_DEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>';
+
+const info = (x) => `
+      <div class="col" style="flex:1 1 auto;min-width:0;gap:4px">
+        <span class="t">${esc(x.title)}</span>
+        <span class="s">${esc(x.subject)} · <span class="mono">${x.date}</span></span>
+      </div>`;
+
+function renderLists() {
+  /* 기록하기 오른쪽: 과제·영상 중 마감이 가장 급한 3개 (C가 정렬해 준 순서를 날짜로 합침) */
+  const soon = [...S.tasks.map((x) => ({ ...x, kind: '과제' })), ...S.videos.map((x) => ({ ...x, kind: '영상' }))]
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(0, 3);
+  $('upcoming').innerHTML = soon.length ? soon.map((x) => `
+    <div class="mini"><span class="mono ${badgeClass(x.dday)}">${x.dday}</span>
+      <div class="col" style="min-width:0;gap:2px;flex:1 1 auto">
+        <span class="t">${esc(x.title)}</span>
+        <span class="hint">${x.kind} · ${esc(x.subject)}${x.rate !== null ? ` · 시청률 ${x.rate}%` : ''}</span>
+      </div></div>`).join('') : '<p class="empty" style="padding:16px">아직 기록한 과제가 없습니다.</p>';
+
+  $('cntTask').textContent = S.tasks.length;
+  $('cntVideo').textContent = S.videos.length;
+  $('cntOver').textContent = [...S.tasks, ...S.videos].filter((x) => x.dday.startsWith('D+')).length;
+
+  /* ---- 남은 과제: 보기 전용 (showTasks 출력 그대로) ---- */
+  $('taskList').innerHTML = S.tasks.length ? S.tasks.map((t) => `
+    <div class="row"><span class="mono hint" style="width:20px">${t.n}</span>${info(t)}
+      <span class="mono ${badgeClass(t.dday)}">${t.dday}</span></div>`).join('') : '<p class="empty">남은 과제가 없습니다.</p>';
+  $('videoList').innerHTML = S.videos.length ? S.videos.map((v) => `
+    <div class="row"><span class="mono hint" style="width:20px">${v.n}</span>${info(v)}
+      <div style="display:flex;align-items:center;gap:10px;flex:0 1 200px">
+        <div class="bar" role="progressbar" aria-label="시청률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v.rate}"><div style="width:${v.rate}%"></div></div>
+        <span class="mono" style="font-size:13px;font-weight:600;min-width:40px;text-align:right">${v.rate}%</span>
+      </div>
+      <span class="mono ${badgeClass(v.dday)}">${v.dday}</span></div>`).join('') : '<p class="empty">남은 영상강의가 없습니다.</p>';
+
+  /* ---- 완료 · 삭제: 맨 위 완료된 항목, 아래는 마감일순 ---- */
+  $('doneList').innerHTML = S.done.length ? S.done.map((x, i) => `
+    <div class="row done"><span class="tag">${x.kind === 'task' ? '과제' : '영상'}</span>${info(x)}
+      <span class="mono hint">${x.kind === 'task' ? '완료' : '시청 100%'}</span>
+      <button type="button" class="ghost icon-btn" data-act="delDone" data-i="${i}" aria-label="${esc(x.title)} 삭제">${ICON_DEL}</button>
+    </div>`).join('') : '<p class="empty">완료된 항목이 없습니다.</p>';
+  $('mTaskList').innerHTML = S.tasks.length ? S.tasks.map((t) => `
+    <div class="row"><span class="mono hint" style="width:20px">${t.n}</span>${info(t)}
+      <span class="mono ${badgeClass(t.dday)}">${t.dday}</span>
+      <button type="button" class="ghost icon-btn" style="color:#2F5BEA" data-act="done" data-kind="task" data-n="${t.n}" aria-label="${esc(t.title)} 완료 처리" title="완료 처리">${ICON_DONE}</button>
+      <button type="button" class="ghost icon-btn" data-act="del" data-kind="task" data-n="${t.n}" aria-label="${esc(t.title)} 삭제" title="삭제">${ICON_DEL}</button>
+    </div>`).join('') : '<p class="empty">남은 과제가 없습니다.</p>';
+  $('mVideoList').innerHTML = S.videos.length ? S.videos.map((v) => `
+    <div class="row"><span class="mono hint" style="width:20px">${v.n}</span>${info(v)}
+      <div style="display:flex;align-items:center;gap:6px;flex:none">
+        <input class="fld mono rate-edit" type="number" min="0" max="100" step="1" value="${v.rate}" data-rate-n="${v.n}" aria-label="${esc(v.title)} 새 시청률">
+        <span class="hint">%</span>
+        <button type="button" class="ghost" style="height:36px;padding:0 12px;font-size:13px" data-act="rate" data-n="${v.n}">수정</button>
+      </div>
+      <span class="mono ${badgeClass(v.dday)}">${v.dday}</span>
+      <button type="button" class="ghost icon-btn" style="color:#2F5BEA" data-act="done" data-kind="video" data-n="${v.n}" aria-label="${esc(v.title)} 시청 완료" title="시청 완료 (100%)">${ICON_DONE}</button>
+      <button type="button" class="ghost icon-btn" data-act="del" data-kind="video" data-n="${v.n}" aria-label="${esc(v.title)} 삭제" title="삭제">${ICON_DEL}</button>
+    </div>`).join('') : '<p class="empty">남은 영상강의가 없습니다.</p>';
+}
+
+/* 4. 완료 처리 및 삭제 → completeOrDelete() → completeTask() / manageVideo()
+   target: { n } = 남은 항목 n번째  /  { doneKey } = 완료된 항목 "[과목] 제목" */
+async function manage(kind, target, act, rate) {
+  await C.send('4');
+  await C.until(/1\. 과제  2\. 영상 과제\n선택: /);
+  await C.send(kind === 'task' ? '1' : '2');
+  let r = await C.until([/--- (?:영상 )?과제 목록 ---\n([\s\S]*?)번호 선택: /, /등록된 (?:영상 )?과제가 없습니다\./]);
+  if (r.i === 1) { await C.until(MAIN); return refresh(); }
+  // C가 보여준 전체 목록(완료 포함)에서 몇 번을 골라야 하는지 찾기
+  const lines = r.m[1].split('\n').filter((l) => /^\s*\d+\. /.test(l));
+  const isDone = (l) => /\(완료\)\s*$/.test(l);
+  let pick = 0;
+  if (target.doneKey) {
+    pick = lines.findIndex((l) => isDone(l) && l.replace(/^\s*\d+\. /, '').replace(/\s*\(완료\)\s*$/, '') === target.doneKey) + 1;
+  } else {
+    let k = 0;
+    lines.forEach((l, i) => { if (!isDone(l) && ++k === target.n && !pick) pick = i + 1; });
+  }
+  if (!pick) throw new Error('목록에서 항목을 찾지 못했습니다.');
+  await C.send(pick);
+  await C.until(/2\. 삭제\n선택: /);
+  await C.send(act === 'del' ? '2' : '1');
+  if (kind === 'video' && act !== 'del') {
+    await C.until(/새 시청률\(0~100\): /);
+    await C.send(rate);
+  }
+  r = await C.until(/(완료 처리되었습니다\.|삭제되었습니다\.|시청률이 \d+%로 수정되었습니다\.)/);
+  await C.until(MAIN);
+  toast(r.m[1]);
+}
+
+$('manage').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'delDone') {
+    const i = +b.dataset.i, x = S.done[i];
+    return run(async () => {
+      await manage(x.kind, { doneKey: `[${x.subject}] ${x.title}` }, 'del');
+      S.done.splice(i, 1);
+      await refresh();
+    });
+  }
+  const n = +b.dataset.n, kind = b.dataset.kind || 'video';
+  const item = (kind === 'task' ? S.tasks : S.videos).find((x) => x.n === n);
+  if (act === 'rate') {
+    const raw = document.querySelector(`[data-rate-n="${n}"]`).value.trim();
+    if (!/^\d+$/.test(raw) || +raw > 100) return toast('시청률은 0 ~ 100 사이의 정수로 입력하세요.');
+    return run(async () => {
+      await manage('video', { n }, 'rate', +raw);
+      if (+raw === 100) S.done.unshift({ kind: 'video', ...item, rate: 100 });
+      await refresh();
+    });
+  }
+  if (act === 'done') return run(async () => {
+    await manage(kind, { n }, 'done', 100);
+    S.done.unshift({ kind, ...item });
+    await refresh();
+  });
+  if (act === 'del') return run(async () => { await manage(kind, { n }, 'del'); await refresh(); });
+});
+
+/* 1. 과제 기록 / 2. 영상 과제 기록 → addAssignment() / addVideo() */
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-goto]'); if (!g) return;
+  setHomeView(g.dataset.goto); run(refresh);
+});
+
+function setMode(m) {
+  S.mode = m;
+  const t = m === 'task';
+  $('modeTask').classList.toggle('on', t); $('modeVideo').classList.toggle('on', !t);
+  if (S.homeView === 'record') $('heading').textContent = t ? '과제 기록' : '영상강의 기록';
+  $('ttlLabel').textContent = t ? '과제명' : '영상명';
+  $('ttl').placeholder = t ? '예) 포인터 실습 코드 제출' : '예) 7주차 배열 강의';
+  $('saveBtn').textContent = t ? '과제 저장' : '영상 저장';
+  $('rateBox').hidden = t;
+  setErr('formErr', '');
+ 
+}
+$('modeTask').onclick = () => setMode('task');
+$('modeVideo').onclick = () => setMode('video');
+function renderPills() {
+  const subs = S.subjectsById[S.user.id] || [];
+  $('subjPills').innerHTML = subs.length ? subs.map((s, i) => `
+    <button type="button" class="pill${i === S.subj ? ' on' : ''}" data-s="${i}" aria-pressed="${i === S.subj}">
+      <span class="mono" style="font-size:12px;opacity:.7">${i + 1}</span><span>${esc(s.name)}</span>${s.prof ? `<span style="font-size:13px;opacity:.75">(${esc(s.prof)})</span>` : ''}
+    </button>`).join('') : '<span class="hint">과목 정보를 불러오지 못했습니다.</span>';
+}
+$('subjPills').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) { S.subj = +b.dataset.s; renderPills(); } });
+function updateFormDday() {
+  const v = $('due').value; if (!v) return ($('formDday').textContent = '');
+  const [y, m, d] = v.split('-').map(Number);
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const n = Math.round((new Date(y, m - 1, d) - t) / 86400000);
+  $('formDday').textContent = n > 0 ? 'D-' + n : n === 0 ? 'D-DAY' : 'D+' + -n;
+}
+$('due').addEventListener('input', updateFormDday);
+
+$('recForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  run(async () => {
+    setErr('formErr', '');
+    const isTask = S.mode === 'task';
+    const title = $('ttl').value.trim();
+    const v = $('due').value;
+    // C의 inputDate()는 중간에 빠져나올 수 없어서, 범위를 화면에서 먼저 확인
+    if (!title) return setErr('formErr', (isTask ? '과제명' : '영상명') + '을 입력하세요.');
+    if (!v) return setErr('formErr', '마감일을 선택하세요.');
+    const [y, m, d] = v.split('-').map(Number);
+    const lastDay = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (y < 2026 || y > 2030) return setErr('formErr', '마감 연도는 2026 ~ 2030년만 가능합니다.');
+    if (d > lastDay[m]) return setErr('formErr', `${m}월은 ${lastDay[m]}일까지만 선택할 수 있습니다.`);
+    const rate = $('rate').value.trim();
+    // C의 inputRange(0, 100)은 범위 밖이면 다시 물어보므로 화면에서 먼저 확인
+    if (!isTask && (!/^\d+$/.test(rate) || +rate > 100)) return setErr('formErr', '시청률은 0 ~ 100 사이의 정수로 입력하세요.');
+
+   
+    await C.send(isTask ? '1' : '2');
+    let r = await C.until([/과목을 선택하세요\n([\s\S]*?)선택: /, /더 이상 (?:과제를|영상을) 기록할 수 없습니다\./]);
+    if (r.i === 1) { await C.until(MAIN); return setErr('formErr', r.m[0]); }
+   
+    // selectSubject()가 보여준 과목 목록으로 화면의 과목도 맞춰 둠
+    const listed = [...r.m[1].matchAll(/^\s*\d+\. (.*) \((.*)\)\s*$/gm)].map((x) => ({ name: x[1], prof: x[2] === '-' ? '' : x[2] }));
+    if (listed.length) { S.subjectsById[S.user.id] = listed; if (S.subj >= listed.length) S.subj = 0; renderPills(); }
+
+    await C.send(S.subj + 1);
+    await C.until(/(?:과제명|영상명): /); await C.send(title);
+    await C.until(/마감 연도\(2026~2030\): /); await C.send(y);
+    await C.until(/마감 월\(1~12\): /); await C.send(m);
+    await C.until(/마감 일\(1~\d+\): /); await C.send(d);
+    if (!isTask) { await C.until(/현재 시청률\(0~100\): /); await C.send(rate); }
+    r = await C.until(/→ (.*저장 완료!)/);
+   
+    const saved = r.m[1].match(/^\[(.*?)\] (.*) \((\d{4}-\d{2}-\d{2})\)/);
+    if (!isTask && +rate === 100 && saved) S.done.unshift({ kind: 'video', subject: saved[1], title: saved[2], date: saved[3], rate: 100 });
+    await C.until(MAIN);
+    toast('→ ' + r.m[1]);
+    $('ttl').value = '';
+    $('rate').value = '';
+   
+    await refresh();
+   
+  });
+});
+
+/* 0. 로그아웃 → mainMenu()에서 return */
+$('logoutBtn').onclick = () => run(async () => {
+  await C.cancel();
+  await C.until(/로그아웃되었습니다\./);
+  await C.until(START);
+  S.user = null; setTab('login'); show('auth'); notice('로그아웃되었습니다.');
+});
+
+/* =====================================================================
+   6) C 프로그램 출력 보기 (발표 때 실제 C가 동작 중임을 보여주기)
+   - 사용자가 보낸 입력(숨김 0 포함)은 C가 다시 출력하지 않으므로 여기에도 나오지 않음
+   ===================================================================== */
+function consoleWrite(text) {
+  const box = $('console');
+  let node = box.lastChild;
+  if (!node || node.nodeType !== 3) { node = document.createTextNode(''); box.appendChild(node); }
+  for (const part of text.split(/(\r)/)) {
+    if (part === '\r') node.data = node.data.slice(0, node.data.lastIndexOf('\n') + 1);
+    else node.data += part;
+  }
+  box.scrollTop = box.scrollHeight;
+}
+$('consoleBtn').onclick = () => { $('console').hidden = !$('console').hidden; $('console').scrollTop = $('console').scrollHeight; };
+
+/* =====================================================================
+   7) 시작: 서버에 연결하고 C 프로그램을 새로 실행
+   ===================================================================== */
+renderSubRows(); setTab('login'); show('auth');
+const events = new EventSource('/stream');
+let started = false;
+events.onmessage = (msg) => {
+  const ev = JSON.parse(msg.data);
+  if (ev.type === 'start') { C.reset(); $('console').textContent = ''; C.alive = true; }
+  else if (ev.type === 'output') C.feed(ev.text);
+  else if (ev.type === 'exit') { C.alive = false; C.check(); }
+  $('liveDot').classList.toggle('live', C.alive);
+};
+events.onopen = () => { if (!started) { started = true; busy = false; run(restartProgram); } };
+events.onerror = () => { $('liveDot').classList.remove('live'); };
+</script>
+</body>
+</html>
